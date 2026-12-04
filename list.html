@@ -16,7 +16,7 @@
     <style>
         body { font-family: sans-serif; padding: 20px; background-color: #f8f9fa; margin: 0; }
         .header-nav { max-width: 700px; margin: 0 auto 15px auto; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
-        .nav-group { display: flex; gap: 8px; flex-wrap: wrap; }
+        .nav-group { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
         .nav-btn { text-decoration: none; padding: 8px 12px; background-color: #007bff; color: white; border-radius: 5px; font-weight: bold; font-size: 13px; border: none; cursor: pointer; }
         .btn-add { background-color: #17a2b8; }
         .btn-history { background-color: #6f42c1; }
@@ -51,6 +51,7 @@
     <div class="header-nav">
         <h2 style="margin: 0;">📋 設備狀態清單 (管理者)</h2>
         <div class="nav-group">
+            <span id="idle-countdown" style="font-size: 13px; font-weight: bold; color: #6c757d; background: #e9ecef; padding: 6px 10px; border-radius: 5px;">⏳ 03:00</span>
             <a href="add.html" class="nav-btn btn-add">➕ 新增設備</a>
             <a href="history.html" class="nav-btn btn-history">📜 全部紀錄</a>
             <a href="index.html" class="nav-btn">📷 掃描頁面</a>
@@ -141,27 +142,50 @@
         const currentUserRole = sessionStorage.getItem("userRole") || "student";
         let equipmentData = [];
 
-       // 閒置 3 分鐘自動登出
+        // 閒置 3 分鐘自動登出與倒數顯示
         (function setupAutoLogout() {
-            const IDLE_LIMIT_MS = 3 * 60 * 1000;
-            let idleTimer = null;
+            const IDLE_LIMIT_SEC = 3 * 60;
+            let remainingSec = IDLE_LIMIT_SEC;
 
-            function autoLogout() {
-                sessionStorage.clear();
-                alert("您已閒置超過 3 分鐘，系統已自動登出以確保帳號安全！");
-                window.location.href = "login.html";
+            function formatTime(sec) {
+                const m = String(Math.floor(sec / 60)).padStart(2, '0');
+                const s = String(sec % 60).padStart(2, '0');
+                return `${m}:${s}`;
+            }
+
+            function updateDisplay() {
+                const el = document.getElementById('idle-countdown');
+                if (!el) return;
+                el.innerText = `⏳ ${formatTime(remainingSec)}`;
+                if (remainingSec <= 30) {
+                    el.style.background = "#f8d7da";
+                    el.style.color = "#dc3545";
+                } else {
+                    el.style.background = "#e9ecef";
+                    el.style.color = "#6c757d";
+                }
             }
 
             function resetIdleTimer() {
-                clearTimeout(idleTimer);
-                idleTimer = setTimeout(autoLogout, IDLE_LIMIT_MS);
+                remainingSec = IDLE_LIMIT_SEC;
+                updateDisplay();
             }
 
             ["mousemove", "mousedown", "keydown", "touchstart", "scroll"].forEach(evt => {
                 window.addEventListener(evt, resetIdleTimer, { passive: true });
             });
 
-            resetIdleTimer();
+            updateDisplay();
+            setInterval(() => {
+                remainingSec--;
+                if (remainingSec <= 0) {
+                    sessionStorage.clear();
+                    alert("您已閒置超過 3 分鐘，系統已自動登出以確保帳號安全！");
+                    window.location.href = "login.html";
+                } else {
+                    updateDisplay();
+                }
+            }, 1000);
         })();
 
         function logout() {
