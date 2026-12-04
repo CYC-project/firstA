@@ -21,6 +21,16 @@
         .btn-add { background-color: #17a2b8; }
         .btn-history { background-color: #6f42c1; }
         .btn-logout { background-color: #dc3545; }
+
+        /* 統計看板樣式 */
+        .stats-grid { max-width: 700px; margin: 0 auto 15px auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+        .stat-box { background: white; padding: 15px; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.06); text-align: center; border-top: 4px solid #6c757d; }
+        .stat-box.available { border-top-color: #28a745; }
+        .stat-box.borrowed { border-top-color: #dc3545; }
+        .stat-title { font-size: 13px; color: #6c757d; font-weight: bold; margin-bottom: 6px; }
+        .stat-num { font-size: 26px; font-weight: bold; color: #212529; }
+        .stat-box.available .stat-num { color: #28a745; }
+        .stat-box.borrowed .stat-num { color: #dc3545; }
         
         .card-container { max-width: 700px; margin: 0 auto 20px auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); overflow-x: auto; }
         .card-container h3 { margin-top: 0; border-bottom: 2px solid #eee; padding-bottom: 10px; display: flex; align-items: center; justify-content: space-between; }
@@ -49,8 +59,45 @@
         </div>
     </div>
 
+    <!-- 設備總覽統計看板 -->
+    <div class="stats-grid">
+        <div class="stat-box">
+            <div class="stat-title">📦 總設備數量</div>
+            <div id="stat-total" class="stat-num">0</div>
+        </div>
+        <div class="stat-box available">
+            <div class="stat-title">🟢 可借用數量</div>
+            <div id="stat-available" class="stat-num">0</div>
+        </div>
+        <div class="stat-box borrowed">
+            <div class="stat-title">🔴 借出中數量</div>
+            <div id="stat-borrowed" class="stat-num">0</div>
+        </div>
+    </div>
+
     <div style="max-width: 700px; margin: 0 auto;">
         <input type="text" id="search-input" class="search-box" placeholder="🔍 搜尋設備編號、名稱或借用人..." onkeyup="filterList()">
+    </div>
+
+    <!-- 各類設備數量統計表 -->
+    <div class="card-container">
+        <h3>
+            <span>📊 各類設備數量統計</span>
+            <span id="category-count" class="count-badge">0 類</span>
+        </h3>
+        <table>
+            <thead>
+                <tr>
+                    <th>設備名稱</th>
+                    <th>總數量</th>
+                    <th>🟢 可借用</th>
+                    <th>🔴 借出中</th>
+                </tr>
+            </thead>
+            <tbody id="category-stats-list">
+                <tr><td colspan="4" style="text-align:center;">統計計算中...</td></tr>
+            </tbody>
+        </table>
     </div>
 
     <!-- 1. 借出中設備區塊 -->
@@ -133,16 +180,55 @@
         function renderLists(data) {
             const borrowedTbody = document.getElementById('borrowed-list');
             const availableTbody = document.getElementById('available-list');
+            const categoryTbody = document.getElementById('category-stats-list');
             
             borrowedTbody.innerHTML = "";
             availableTbody.innerHTML = "";
+            categoryTbody.innerHTML = "";
 
             const borrowedItems = data.filter(item => item.status === "借出中");
             const availableItems = data.filter(item => item.status === "可借用");
 
+            // 1. 更新上方總覽數字看板
+            document.getElementById('stat-total').innerText = data.length;
+            document.getElementById('stat-available').innerText = availableItems.length;
+            document.getElementById('stat-borrowed').innerText = borrowedItems.length;
+
             document.getElementById('borrowed-count').innerText = `${borrowedItems.length} 項`;
             document.getElementById('available-count').innerText = `${availableItems.length} 項`;
 
+            // 2. 計算並渲染「各類設備數量統計」
+            const categoryMap = {};
+            data.forEach(item => {
+                const catName = item.name || "未命名設備";
+                if (!categoryMap[catName]) {
+                    categoryMap[catName] = { total: 0, available: 0, borrowed: 0 };
+                }
+                categoryMap[catName].total += 1;
+                if (item.status === "可借用") categoryMap[catName].available += 1;
+                if (item.status === "借出中") categoryMap[catName].borrowed += 1;
+            });
+
+            const categories = Object.keys(categoryMap);
+            document.getElementById('category-count').innerText = `${categories.length} 類`;
+
+            if (categories.length === 0) {
+                categoryTbody.innerHTML = '<tr><td colspan="4" style="text-align:center; color:#888;">無符合的設備資料</td></tr>';
+            } else {
+                categories.forEach(catName => {
+                    const stat = categoryMap[catName];
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td><strong>${escapeHtml(catName)}</strong></td>
+                        <td>${stat.total}</td>
+                        <td class="status-available">${stat.available}</td>
+                        <td class="status-borrowed">${stat.borrowed}</td>
+                    `;
+                    categoryTbody.appendChild(tr);
+                });
+            }
+
+            // 3. 渲染借出中明細
             if (borrowedItems.length === 0) {
                 borrowedTbody.innerHTML = '<tr><td colspan="4" style="text-align:center; color:#888;">目前沒有借出中的設備</td></tr>';
             } else {
@@ -158,6 +244,7 @@
                 });
             }
 
+            // 4. 渲染可借用明細
             if (availableItems.length === 0) {
                 availableTbody.innerHTML = '<tr><td colspan="3" style="text-align:center; color:#888;">目前沒有可借用的設備</td></tr>';
             } else {
