@@ -14,7 +14,7 @@
         body { font-family: sans-serif; text-align: center; padding: 20px; background-color: #f8f9fa; }
         
         .top-bar { max-width: 480px; margin: 0 auto 15px auto; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
-        .btn-group { display: flex; gap: 6px; flex-wrap: wrap; }
+        .btn-group { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
         .btn-link {
             padding: 6px 10px;
             font-size: 13px;
@@ -57,6 +57,7 @@
     <div class="top-bar">
         <span id="user-display" style="font-weight: bold; color: #495057; font-size: 14px;"></span>
         <div class="btn-group">
+            <span id="idle-countdown" style="font-size: 12px; font-weight: bold; color: #6c757d; background: #e9ecef; padding: 5px 8px; border-radius: 6px;">⏳ 03:00</span>
             <button id="btn-nav-add" class="btn-link" style="display:none;" onclick="window.location.href='./add.html'">➕ 新增</button>
             <button id="btn-nav-list" class="btn-link" style="display:none;" onclick="window.location.href='./list.html'">📋 清單</button>
             <button id="btn-nav-history" class="btn-link btn-history" onclick="window.location.href='./history.html'">📜 我的紀錄</button>
@@ -79,27 +80,50 @@
     <script>
     const API_URL = "https://script.google.com/macros/s/AKfycbzkiVk2PtNdkAs8Cf1lc-bxKWpdL4l20BZidnP_OapJoq2IwdsSsx4hgm4FeRmDg6Cj/exec"; 
 
-    // 閒置 3 分鐘自動登出
-        (function setupAutoLogout() {
-            const IDLE_LIMIT_MS = 3 * 60 * 1000;
-            let idleTimer = null;
+    // 閒置 3 分鐘自動登出與倒數顯示
+    (function setupAutoLogout() {
+        const IDLE_LIMIT_SEC = 3 * 60;
+        let remainingSec = IDLE_LIMIT_SEC;
 
-            function autoLogout() {
-                sessionStorage.clear();
-                alert("您已閒置超過 3 分鐘，系統已自動登出以確保帳號安全！");
-                window.location.href = "login.html";
+        function formatTime(sec) {
+            const m = String(Math.floor(sec / 60)).padStart(2, '0');
+            const s = String(sec % 60).padStart(2, '0');
+            return `${m}:${s}`;
+        }
+
+        function updateDisplay() {
+            const el = document.getElementById('idle-countdown');
+            if (!el) return;
+            el.innerText = `⏳ ${formatTime(remainingSec)}`;
+            if (remainingSec <= 30) {
+                el.style.background = "#f8d7da";
+                el.style.color = "#dc3545";
+            } else {
+                el.style.background = "#e9ecef";
+                el.style.color = "#6c757d";
             }
+        }
 
         function resetIdleTimer() {
-            clearTimeout(idleTimer);
-            idleTimer = setTimeout(autoLogout, IDLE_LIMIT_MS);
+            remainingSec = IDLE_LIMIT_SEC;
+            updateDisplay();
         }
 
         ["mousemove", "mousedown", "keydown", "touchstart", "scroll"].forEach(evt => {
             window.addEventListener(evt, resetIdleTimer, { passive: true });
         });
 
-        resetIdleTimer();
+        updateDisplay();
+        setInterval(() => {
+            remainingSec--;
+            if (remainingSec <= 0) {
+                sessionStorage.clear();
+                alert("您已閒置超過 3 分鐘，系統已自動登出以確保帳號安全！");
+                window.location.href = "login.html";
+            } else {
+                updateDisplay();
+            }
+        }, 1000);
     })();
 
     const currentUserId = sessionStorage.getItem("userId") || "未記錄帳號";
