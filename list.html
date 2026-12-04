@@ -22,7 +22,6 @@
         .btn-history { background-color: #6f42c1; }
         .btn-logout { background-color: #dc3545; }
 
-        /* 統計看板樣式 */
         .stats-grid { max-width: 700px; margin: 0 auto 15px auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
         .stat-box { background: white; padding: 15px; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.06); text-align: center; border-top: 4px solid #6c757d; }
         .stat-box.available { border-top-color: #28a745; }
@@ -59,7 +58,6 @@
         </div>
     </div>
 
-    <!-- 設備總覽統計看板 -->
     <div class="stats-grid">
         <div class="stat-box">
             <div class="stat-title">📦 總設備數量</div>
@@ -79,7 +77,6 @@
         <input type="text" id="search-input" class="search-box" placeholder="🔍 搜尋設備編號、名稱或借用人..." onkeyup="filterList()">
     </div>
 
-    <!-- 各類設備數量統計表 -->
     <div class="card-container">
         <h3>
             <span>📊 各類設備數量統計</span>
@@ -100,7 +97,6 @@
         </table>
     </div>
 
-    <!-- 1. 借出中設備區塊 -->
     <div class="card-container">
         <h3>
             <span>🔴 借出中清單</span>
@@ -121,7 +117,6 @@
         </table>
     </div>
 
-    <!-- 2. 可借用設備區塊 -->
     <div class="card-container">
         <h3>
             <span>🟢 可借用清單</span>
@@ -145,6 +140,29 @@
         const API_URL = "https://script.google.com/macros/s/AKfycbzkiVk2PtNdkAs8Cf1lc-bxKWpdL4l20BZidnP_OapJoq2IwdsSsx4hgm4FeRmDg6Cj/exec"; 
         const currentUserRole = sessionStorage.getItem("userRole") || "student";
         let equipmentData = [];
+
+        // 閒置 5 分鐘自動登出
+        (function setupAutoLogout() {
+            const IDLE_LIMIT_MS = 5 * 60 * 1000;
+            let idleTimer = null;
+
+            function autoLogout() {
+                sessionStorage.clear();
+                alert("您已閒置超過 5 分鐘，系統已自動登出以確保帳號安全！");
+                window.location.href = "login.html";
+            }
+
+            function resetIdleTimer() {
+                clearTimeout(idleTimer);
+                idleTimer = setTimeout(autoLogout, IDLE_LIMIT_MS);
+            }
+
+            ["mousemove", "mousedown", "keydown", "touchstart", "scroll"].forEach(evt => {
+                window.addEventListener(evt, resetIdleTimer, { passive: true });
+            });
+
+            resetIdleTimer();
+        })();
 
         function logout() {
             sessionStorage.clear();
@@ -189,7 +207,6 @@
             const borrowedItems = data.filter(item => item.status === "借出中");
             const availableItems = data.filter(item => item.status === "可借用");
 
-            // 1. 更新上方總覽數字看板
             document.getElementById('stat-total').innerText = data.length;
             document.getElementById('stat-available').innerText = availableItems.length;
             document.getElementById('stat-borrowed').innerText = borrowedItems.length;
@@ -197,7 +214,6 @@
             document.getElementById('borrowed-count').innerText = `${borrowedItems.length} 項`;
             document.getElementById('available-count').innerText = `${availableItems.length} 項`;
 
-            // 2. 計算並渲染「各類設備數量統計」
             const categoryMap = {};
             data.forEach(item => {
                 const catName = item.name || "未命名設備";
@@ -228,7 +244,6 @@
                 });
             }
 
-            // 3. 渲染借出中明細
             if (borrowedItems.length === 0) {
                 borrowedTbody.innerHTML = '<tr><td colspan="4" style="text-align:center; color:#888;">目前沒有借出中的設備</td></tr>';
             } else {
@@ -244,7 +259,6 @@
                 });
             }
 
-            // 4. 渲染可借用明細
             if (availableItems.length === 0) {
                 availableTbody.innerHTML = '<tr><td colspan="3" style="text-align:center; color:#888;">目前沒有可借用的設備</td></tr>';
             } else {
