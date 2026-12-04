@@ -66,16 +66,14 @@
         const isAdmin = (myRole === "管理者");
         let allLogs = [];
 
-        // 閒置 5 分鐘自動登出
-        (function setupAutoLogout() {
-            const IDLE_LIMIT_MS = 5 * 60 * 1000;
-            let idleTimer = null;
+        const IDLE_LIMIT_MS = 3 * 60 * 1000;
+        let idleTimer = null;
 
-            function autoLogout() {
-                sessionStorage.clear();
-                alert("您已閒置超過 5 分鐘，系統已自動登出以確保帳號安全！");
-                window.location.href = "login.html";
-            }
+        function autoLogout() {
+            sessionStorage.clear();
+            alert("您已閒置超過 3 分鐘，系統已自動登出以確保帳號安全！");
+            window.location.href = "login.html";
+        }
 
             function resetIdleTimer() {
                 clearTimeout(idleTimer);
