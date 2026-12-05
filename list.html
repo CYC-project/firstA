@@ -142,6 +142,13 @@
         const currentUserRole = sessionStorage.getItem("userRole") || "student";
         let equipmentData = [];
 
+        // 防止關閉分頁或登出後按瀏覽器「上一頁」看到快取畫面
+        window.addEventListener("pageshow", function () {
+            if (sessionStorage.getItem("isLoggedIn") !== "true") {
+                window.location.href = "login.html";
+            }
+        });
+
         // 閒置 3 分鐘自動登出與倒數顯示
         (function setupAutoLogout() {
             const IDLE_LIMIT_SEC = 3 * 60;
