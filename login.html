@@ -6,13 +6,13 @@
     <title>系統登入 - 設備借還系統</title>
     <style>
         body { font-family: sans-serif; background-color: #f8f9fa; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
-        .login-box { background: white; padding: 30px; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); width: 100%; max-width: 350px; }
+        .login-box { background: white; padding: 30px; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); width: 100%; max-width: 340px; }
         .login-box h2 { text-align: center; margin-top: 0; color: #333; }
         .form-group { margin-bottom: 15px; }
         .form-group label { display: block; font-weight: bold; margin-bottom: 5px; font-size: 14px; }
         .form-group input { width: 100%; padding: 10px; box-sizing: border-box; border: 1px solid #ccc; border-radius: 4px; font-size: 15px; }
         .btn-login { width: 100%; padding: 12px; background-color: #007bff; color: white; border: none; font-size: 16px; font-weight: bold; border-radius: 4px; cursor: pointer; }
-        .btn-login:disabled { background-color: #80bdff; cursor: not-allowed; }
+        .btn-login:disabled { background-color: #8abdf5; cursor: not-allowed; }
         .register-link { text-align: center; margin-top: 15px; font-size: 14px; }
         .register-link a { color: #28a745; text-decoration: none; font-weight: bold; }
         .register-link a:hover { text-decoration: underline; }
@@ -22,55 +22,83 @@
 <body>
 
     <div class="login-box">
-        <h2>🔐 設備管理系統登入</h2>
+        <h2>🔐 設備借還系統登入</h2>
         <div class="form-group">
             <label for="username">帳號</label>
-            <input type="text" id="username" placeholder="請輸入帳號">
+            <input type="text" id="username" placeholder="請輸入帳號" autocomplete="off">
         </div>
         <div class="form-group">
             <label for="password">密碼</label>
-            <input type="password" id="password" placeholder="請輸入密碼" onkeyup="if(event.key==='Enter') handleLogin()">
+            <input type="password" id="password" placeholder="請輸入密碼" autocomplete="new-password" onkeyup="if(event.key==='Enter') handleLogin()">
         </div>
         <button id="btn-login" class="btn-login" onclick="handleLogin()">登入</button>
         <div id="error-msg"></div>
         <div class="register-link">
-            還沒有帳號？<a href="register.html">立即註冊</a>
+            還沒有帳號？<a href="register.html">點此註冊新帳號</a>
         </div>
     </div>
 
     <script>
         const API_URL = "https://script.google.com/macros/s/AKfycbzkiVk2PtNdkAs8Cf1lc-bxKWpdL4l20BZidnP_OapJoq2IwdsSsx4hgm4FeRmDg6Cj/exec";
 
+        // 進入頁面或按「上一頁」返回時，清空所有輸入框與登入狀態
+        function clearLoginForm() {
+            sessionStorage.clear();
+            const userEl = document.getElementById('username');
+            const passEl = document.getElementById('password');
+            const errEl = document.getElementById('error-msg');
+            if (userEl) userEl.value = "";
+            if (passEl) passEl.value = "";
+            if (errEl) errEl.innerText = "";
+        }
+
+        window.addEventListener("DOMContentLoaded", () => {
+            clearLoginForm();
+            setTimeout(clearLoginForm, 50);
+        });
+
+        window.addEventListener("pageshow", () => {
+            clearLoginForm();
+            setTimeout(clearLoginForm, 50);
+        });
+
         function handleLogin() {
-            const user = document.getElementById('username').value.trim();
-            const pass = document.getElementById('password').value.trim();
+            const userInput = document.getElementById('username');
+            const passInput = document.getElementById('password');
+            const user = userInput.value.trim();
+            const pass = passInput.value.trim();
             const btn = document.getElementById('btn-login');
-            const errorDiv = document.getElementById('error-msg');
+            const errMsg = document.getElementById('error-msg');
 
             if (!user || !pass) {
-                errorDiv.innerText = "請輸入帳號與密碼！";
+                errMsg.innerText = "請輸入帳號與密碼！";
                 return;
             }
 
             btn.disabled = true;
             btn.innerText = "驗證中...";
-            errorDiv.innerText = "";
+            errMsg.innerText = "";
 
-            fetch(`${API_URL}?action=login&user=${encodeURIComponent(user)}&pass=${encodeURIComponent(pass)}`, { redirect: "follow" })
+            const url = `${API_URL}?action=login&user=${encodeURIComponent(user)}&pass=${encodeURIComponent(pass)}`;
+
+            fetch(url, { redirect: "follow" })
                 .then(res => res.json())
                 .then(data => {
                     if (data.success) {
+                        // 跳轉前先清空欄位，避免瀏覽器快取留存
+                        userInput.value = "";
+                        passInput.value = "";
                         sessionStorage.setItem("isLoggedIn", "true");
                         sessionStorage.setItem("userId", data.userId);
                         sessionStorage.setItem("userName", data.name);
                         sessionStorage.setItem("userRole", data.role);
                         window.location.href = "index.html";
                     } else {
-                        errorDiv.innerText = data.msg || "登入失敗";
+                        errMsg.innerText = data.msg || "登入失敗";
                     }
                 })
                 .catch(err => {
-                    errorDiv.innerText = "系統連線錯誤，請稍後再試";
+                    errMsg.innerText = "系統連線錯誤，請稍後再試";
                     console.error(err);
                 })
                 .finally(() => {
