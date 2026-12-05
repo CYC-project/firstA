@@ -36,8 +36,8 @@
         <h2 style="margin: 0;">➕ 新增設備</h2>
         <div class="nav-group">
             <span id="idle-countdown" style="font-size: 13px; font-weight: bold; color: #6c757d; background: #e9ecef; padding: 6px 10px; border-radius: 5px;">⏳ 03:00</span>
-            <a href="index.html" class="nav-btn btn-scan">📷 掃描頁面</a>
-            <a href="list.html" class="nav-btn">📋 設備清單</a>
+            <button class="nav-btn btn-scan" onclick="goToPage('index.html')">📷 掃描頁面</button>
+            <button class="nav-btn" onclick="goToPage('list.html')">📋 設備清單</button>
         </div>
     </div>
 
@@ -61,9 +61,30 @@
     <script>
         const API_URL = "https://script.google.com/macros/s/AKfycbzkiVk2PtNdkAs8Cf1lc-bxKWpdL4l20BZidnP_OapJoq2IwdsSsx4hgm4FeRmDg6Cj/exec"; 
 
-        // 防止關閉分頁或登出後按瀏覽器「上一頁」看到快取畫面
-        window.addEventListener("pageshow", function () {
-            if (sessionStorage.getItem("isLoggedIn") !== "true") {
+        // 離開網頁 / 按返回鍵 / 關閉分頁 即自動登出
+        let isInternalNav = false;
+        function goToPage(url) {
+            isInternalNav = true;
+            window.location.href = url;
+        }
+
+        window.addEventListener("pagehide", function () {
+            if (!isInternalNav) {
+                sessionStorage.clear();
+            }
+        });
+
+        document.addEventListener("visibilitychange", function () {
+            if (document.visibilityState === "hidden" && !isInternalNav) {
+                sessionStorage.clear();
+            } else if (document.visibilityState === "visible" && sessionStorage.getItem("isLoggedIn") !== "true") {
+                window.location.href = "login.html";
+            }
+        });
+
+        window.addEventListener("pageshow", function (event) {
+            if (event.persisted || sessionStorage.getItem("isLoggedIn") !== "true") {
+                sessionStorage.clear();
                 window.location.href = "login.html";
             }
         });
@@ -105,6 +126,7 @@
             setInterval(() => {
                 remainingSec--;
                 if (remainingSec <= 0) {
+                    isInternalNav = true;
                     sessionStorage.clear();
                     alert("您已閒置超過 3 分鐘，系統已自動登出以確保帳號安全！");
                     window.location.href = "login.html";
@@ -140,7 +162,7 @@
                 .then(msg => {
                     alert(msg);
                     if (msg.includes("成功")) {
-                        window.location.href = "list.html";
+                        goToPage("list.html");
                     }
                 })
                 .catch(err => {
