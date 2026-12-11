@@ -138,12 +138,12 @@
         });
 
         updateDisplay();
-        setInterval(() => {
+        const timerId = setInterval(() => {
             remainingSec--;
             if (remainingSec <= 0) {
+                clearInterval(timerId); // 立刻停止計時器，防止重複觸發
                 sessionStorage.clear();
-                alert("您已閒置超過 2 分鐘，系統已自動登出以確保帳號安全！");
-                window.location.href = "login.html";
+                window.location.replace("login.html?timeout=1"); // 直接跳轉，不讓 alert 卡住畫面
             } else {
                 updateDisplay();
             }
