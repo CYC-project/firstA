@@ -39,7 +39,7 @@
     </div>
 
     <script>
-        const API_URL = "https://script.google.com/macros/s/AKfycbzkiVk2PtNdkAs8Cf1lc-bxKWpdL4l20BZidnP_OapJoq2IwdsSsx4hgm4FeRmDg6Cj/exec";
+        const API_URL = "https://script.google.com/macros/s/AKfycbyiX5A6JETnmWnTZHntH1ruW9yz7MSzIFaNipQpgmvdSZjv2QioIPNFb3nNfNucFjOX/exec";
 
         // 進入頁面或按「上一頁」返回時，清空所有輸入框與登入狀態
         function clearLoginForm() {
@@ -85,7 +85,6 @@
                 .then(res => res.json())
                 .then(data => {
                     if (data.success) {
-                        // 跳轉前先清空欄位，避免瀏覽器快取留存
                         userInput.value = "";
                         passInput.value = "";
                         sessionStorage.setItem("isLoggedIn", "true");
