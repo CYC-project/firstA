@@ -49,7 +49,16 @@
             const errEl = document.getElementById('error-msg');
             if (userEl) userEl.value = "";
             if (passEl) passEl.value = "";
-            if (errEl) errEl.innerText = "";
+            if (errEl) {
+                // 檢查是否為閒置自動登出跳轉過來的
+                const params = new URLSearchParams(window.location.search);
+                if (params.get("timeout") === "1") {
+                    errEl.innerText = "⏰ 您已閒置超過 2 分鐘，系統已自動登出！";
+                    window.history.replaceState({}, document.title, "login.html"); // 清除網址參數
+                } else {
+                    errEl.innerText = "";
+                }
+            }
         }
 
         window.addEventListener("DOMContentLoaded", () => {
