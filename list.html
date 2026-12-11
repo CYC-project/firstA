@@ -154,9 +154,9 @@
             }
         });
 
-        // 閒置 3 分鐘自動登出與倒數顯示
+        // 閒置 2 分鐘自動登出與倒數顯示
         (function setupAutoLogout() {
-            const IDLE_LIMIT_SEC = 3 * 60;
+            const IDLE_LIMIT_SEC = 2 * 60;
             let remainingSec = IDLE_LIMIT_SEC;
 
             function formatTime(sec) {
@@ -192,7 +192,7 @@
                 remainingSec--;
                 if (remainingSec <= 0) {
                     sessionStorage.clear();
-                    alert("您已閒置超過 3 分鐘，系統已自動登出以確保帳號安全！");
+                    alert("您已閒置超過 2 分鐘，系統已自動登出以確保帳號安全！");
                     window.location.href = "login.html";
                 } else {
                     updateDisplay();
