@@ -58,9 +58,9 @@
         <span id="user-display" style="font-weight: bold; color: #495057; font-size: 14px;"></span>
         <div class="btn-group">
             <span id="idle-countdown" style="font-size: 12px; font-weight: bold; color: #6c757d; background: #e9ecef; padding: 5px 8px; border-radius: 6px;">⏳ 03:00</span>
-            <button id="btn-nav-add" class="btn-link" style="display:none;" onclick="goToPage('./add.html')">➕ 新增</button>
-            <button id="btn-nav-list" class="btn-link" style="display:none;" onclick="goToPage('./list.html')">📋 清單</button>
-            <button id="btn-nav-history" class="btn-link btn-history" onclick="goToPage('./history.html')">📜 我的紀錄</button>
+            <button id="btn-nav-add" class="btn-link" style="display:none;" onclick="window.location.href='./add.html'">➕ 新增</button>
+            <button id="btn-nav-list" class="btn-link" style="display:none;" onclick="window.location.href='./list.html'">📋 清單</button>
+            <button id="btn-nav-history" class="btn-link btn-history" onclick="window.location.href='./history.html'">📜 我的紀錄</button>
             <button class="btn-link btn-logout" onclick="logout()">登出</button>
         </div>
     </div>
@@ -78,27 +78,11 @@
     <div id="result">相機啟動中，請稍候...</div>
 
     <script>
-    const API_URL = "https://script.google.com/macros/s/AKfycbzkiVk2PtNdkAs8Cf1lc-bxKWpdL4l20BZidnP_OapJoq2IwdsSsx4hgm4FeRmDg6Cj/exec"; 
+    const API_URL = "https://script.google.com/macros/s/AKfycbyiX5A6JETnmWnTZHntH1ruW9yz7MSzIFaNipQpgmvdSZjv2QioIPNFb3nNfNucFjOX/exec"; 
 
-    // ==========================================
-    // 離開網頁 / 按返回鍵 / 關閉分頁 即自動登出
-    // ==========================================
-    let isInternalNav = false;
-    function goToPage(url) {
-        isInternalNav = true;
-        window.location.href = url;
-    }
-
-    window.addEventListener("pagehide", function () {
-        if (!isInternalNav) {
-            sessionStorage.clear();
-        }
-    });
-
+    // 切回此分頁時檢查登入狀態（若已登出或關閉過瀏覽器則跳回登入頁，否則繼續保持登入並重啟相機）
     document.addEventListener("visibilitychange", function () {
-        if (document.visibilityState === "hidden" && !isInternalNav) {
-            sessionStorage.clear();
-        } else if (document.visibilityState === "visible") {
+        if (document.visibilityState === "visible") {
             if (sessionStorage.getItem("isLoggedIn") !== "true") {
                 window.location.href = "login.html";
                 return;
@@ -109,16 +93,18 @@
         }
     });
 
+    // 防止登出後按瀏覽器「上一頁」看到快取畫面
     window.addEventListener("pageshow", function (event) {
-        if (event.persisted || sessionStorage.getItem("isLoggedIn") !== "true") {
-            sessionStorage.clear();
+        if (sessionStorage.getItem("isLoggedIn") !== "true") {
             window.location.href = "login.html";
+            return;
+        }
+        if (event.persisted && selectedCameraId) {
+            startCamera(selectedCameraId);
         }
     });
 
-    // ==========================================
     // 閒置 3 分鐘自動登出與倒數顯示
-    // ==========================================
     (function setupAutoLogout() {
         const IDLE_LIMIT_SEC = 3 * 60;
         let remainingSec = IDLE_LIMIT_SEC;
@@ -155,7 +141,6 @@
         setInterval(() => {
             remainingSec--;
             if (remainingSec <= 0) {
-                isInternalNav = true;
                 sessionStorage.clear();
                 alert("您已閒置超過 3 分鐘，系統已自動登出以確保帳號安全！");
                 window.location.href = "login.html";
@@ -186,7 +171,6 @@
     }
 
     function logout() {
-        isInternalNav = true;
         sessionStorage.clear();
         window.location.href = "login.html";
     }
